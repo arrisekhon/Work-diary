@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3CB371">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Work Diary - Logbook Checker</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        
+        :root {
+            --primary: #3CB371;
+            --primary-dark: #2E8B57;
+            --work: #7CB342;
+            --rest: #1976D2;
+            --breach: #E53935;
+            --bg: #F5F5F5;
+            --surface: #FFFFFF;
+            --text: #212121;
+            --text-secondary: #757575;
+            --border: #E0E0E0;
+        }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        #app {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--surface);
+        }
+        
+        /* Header */
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .menu-btn {
+            width: 40px;
+            height: 40px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .nav-arrows {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .arrow-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Info Bar */
+        .info-bar {
+            background: var(--surface);
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+        
+        .info-item {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .info-label {
+            color: var(--text-secondary);
+        }
+        
+        .info-value {
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        /* Main Content */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+        
+        /* Grid Container */
+        .diary-grid {
+            background: var(--surface);
+            margin: 8px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        /* Time Header */
+        .time-header {
+            display: flex;
+            background: #f0f0f0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .time-label-spacer {
+            width: 60px;
+            border-right: 1px solid var(--border);
+        }
+        
+        .time-slots {
+            flex: 1;
+            display: flex;
+        }
+        
+        .time-slot-label {
+            flex: 1;
+            text-align: center;
+            padding: 6px 2px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-right: 1px solid var(--border);
+        }
+        
+        .time-slot-label:last-child {
+            border-right: none;
+        }
+        
+        /* Grid Rows */
+        .grid-row {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            min-height: 50px;
+        }
+        
+        .grid-row:last-child {
+            border-bottom: none;
+        }
+        
+        .row-label {
+            width: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-right: 1px solid var(--border);
+            background: #fafafa;
+        }
+        
+        .row-cells {
+            flex: 1;
+            display: flex;
+        }
+        
+        .cell {
+            flex: 1;
+            border-right: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.1s;
+            position: relative;
+        }
+        
+        .cell:last-child {
+            border-right: none;
+        }
+        
+        .cell.work {
+            background: var(--work);
+        }
+        
+        .cell.rest {
+            background: var(--rest);
+        }
+        
+        .cell.breach {
+            background: var(--breach) !important;
+            animation: pulse 2s infinite;
+        }
+        
+        .cell:active {
+            opacity: 0.7;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+        
+        /* Totals Bar */
+        .totals-bar {
+            background: var(--primary);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        /* Controls */
+        .controls {
+            background: var(--surface);
+            padding: 16px;
+            margin: 8px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .mode-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            background: var(--surface);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        
+        .mode-btn.active.work {
+            background: var(--work);
+            color: white;
+            border-color: var(--work);
+        }
+        
+        .mode-btn.active.rest {
+            background: var(--rest);
+            color: white;
+            border-color: var(--rest);
+        }
+        
+        .status-text {
+            text-align: center;
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .status-text h3 {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        
+        .status-text p {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        /* Time Calculator */
+        .time-calc {
+            background: #E8F5E9;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+        
+        .calc-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            font-size: 13px;
+        }
+        
+        .calc-row:last-child {
+            border-bottom: none;
+        }
+        
+        .calc-label {
+            font-weight: 600;
+        }
+        
+        .calc-time {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+        
+        /* Breach Alerts */
+        .breach-list {
+            margin-top: 12px;
+        }
+        
+        .breach-item {
+            background: #FFEBEE;
+            border-left: 4px solid var(--breach);
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        
+        .breach-title {
+            font-weight: 700;
+            color: var(--breach);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .breach-desc {
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        
+        /* Breach Modal */
+        .breach-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .breach-modal.show {
+            display: flex;
+        }
+        
+        .breach-modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+            padding: 20px;
+        }
+        
+        .breach-modal-title {
+            color: var(--breach);
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        
+        .breach-modal-text {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        
+        .breach-modal-ok {
+            width: 100%;
+            padding: 12px;
+            background: var(--breach);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        /* Bottom Nav */
+        .bottom-nav {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+        }
+        
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 11px;
+        }
+        
+        .nav-item.active {
+            color: var(--primary);
+        }
+        
+        .nav-icon {
+            font-size: 24px;
+        }
+        
+        /* Drawer */
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100vh;
+            background: var(--surface);
+            z-index: 2000;
+            transition: transform 0.3s;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+        }
+        
+        .drawer.open {
+            transform: translateX(280px);
+        }
+        
+        .drawer-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1999;
+        }
+        
+        .drawer-overlay.show {
+            display: block;
+        }
+        
+        .drawer-header {
+            background: var(--primary);
+            color: white;
+            padding: 24px 16px;
+        }
+        
+        .drawer-user {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .drawer-role {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+        
+        .drawer-menu {
+            padding: 8px 0;
+        }
+        
+        .drawer-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .drawer-item:hover, .drawer-item.active {
+            background: rgba(60,179,113,0.1);
+            color: var(--primary);
+        }
+        
+        .drawer-icon {
+            font-size: 24px;
+            width: 24px;
+            text-align: center;
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .quick-btn {
+            flex: 1;
+            padding: 8px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .quick-btn:active {
+            background: var(--border);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Drawer -->
+        <div class="drawer" id="drawer">
+            <div class="drawer-header">
+                <div class="drawer-user">👤 Driver Mobile</div>
+                <div class="drawer-role">Standard Hours Scheme</div>
+            </div>
+            <div class="drawer-menu">
+                <div class="drawer-item active" onclick="showPage('diary')">
+                    <span class="drawer-icon">📋</span>
+                    <span>Work Diary</span>
+                </div>
+                <div class="drawer-item" onclick="showPage('driving')">
+                    <span class="drawer-icon">🚛</span>
+                    <span>Driving Mode</span>
+                </div>
+                <div class="drawer-item" onclick="showPage('history')">
+                    <span class="drawer-icon">📊</span>
+                    <span>History</span>
+                </div>
+                <div class="drawer-item" onclick="showPage('settings')">
+                    <span class="drawer-icon">⚙️</span>
+                    <span>Settings</span>
+                </div>
+            </div>
+        </div>
+        <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <button class="menu-btn" onclick="toggleDrawer()">☰</button>
+                <span class="header-title">Work Diary</span>
+            </div>
+            <div class="nav-arrows">
+                <button class="arrow-btn" onclick="changeDate(-1)">‹</button>
+                <button class="arrow-btn" onclick="changeDate(1)">›</button>
+            </div>
+        </header>
+
+        <!-- Info Bar -->
+        <div class="info-bar">
+            <div class="info-item">
+                <span class="info-label">Driver:</span>
+                <span class="info-value">Mobile</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Date:</span>
+                <span class="info-value" id="currentDate">Fri, 16 Sep</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Scheme:</span>
+                <span class="info-value">Std</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Diary Grid -->
+            <div class="diary-grid">
+                <!-- Midnight-6am -->
+                <div class="time-header">
+                    <div class="time-label-spacer"></div>
+                    <div class="time-slots">
+                        <div class="time-slot-label">midnight</div>
+                        <div class="time-slot-label">1am</div>
+                        <div class="time-slot-label">2am</div>
+                        <div class="time-slot-label">3am</div>
+                        <div class="time-slot-label">4am</div>
+                        <div class="time-slot-label">5am</div>
+                    </div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Work</div>
+                    <div class="row-cells" id="work-row-1"></div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Rest</div>
+                    <div class="row-cells" id="rest-row-1"></div>
+                </div>
+                
+                <!-- 6am-12pm -->
+                <div class="time-header">
+                    <div class="time-label-spacer"></div>
+                    <div class="time-slots">
+                        <div class="time-slot-label">6am</div>
+                        <div class="time-slot-label">7am</div>
+                        <div class="time-slot-label">8am</div>
+                        <div class="time-slot-label">9am</div>
+                        <div class="time-slot-label">10am</div>
+                        <div class="time-slot-label">11am</div>
+                    </div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Work</div>
+                    <div class="row-cells" id="work-row-2"></div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Rest</div>
+                    <div class="row-cells" id="rest-row-2"></div>
+                </div>
+                
+                <!-- 12pm-6pm -->
+                <div class="time-header">
+                    <div class="time-label-spacer"></div>
+                    <div class="time-slots">
+                        <div class="time-slot-label">noon</div>
+                        <div class="time-slot-label">1pm</div>
+                        <div class="time-slot-label">2pm</div>
+                        <div class="time-slot-label">3pm</div>
+                        <div class="time-slot-label">4pm</div>
+                        <div class="time-slot-label">5pm</div>
+                    </div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Work</div>
+                    <div class="row-cells" id="work-row-3"></div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Rest</div>
+                    <div class="row-cells" id="rest-row-3"></div>
+                </div>
+                
+                <!-- 6pm-midnight -->
+                <div class="time-header">
+                    <div class="time-label-spacer"></div>
+                    <div class="time-slots">
+                        <div class="time-slot-label">6pm</div>
+                        <div class="time-slot-label">7pm</div>
+                        <div class="time-slot-label">8pm</div>
+                        <div class="time-slot-label">9pm</div>
+                        <div class="time-slot-label">10pm</div>
+                        <div class="time-slot-label">11pm</div>
+                    </div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Work</div>
+                    <div class="row-cells" id="work-row-4"></div>
+                </div>
+                <div class="grid-row">
+                    <div class="row-label">Rest</div>
+                    <div class="row-cells" id="rest-row-4"></div>
+                </div>
+            </div>
+            
+            <!-- Totals -->
+            <div class="totals-bar">
+                <span>Total Work: <span id="totalWork">0.00</span> Hours</span>
+                <span>Total Rest: <span id="totalRest">24.00</span> Hours</span>
+            </div>
+            
+            <!-- Controls -->
+            <div class="controls">
+                <div class="mode-selector">
+                    <button class="mode-btn rest" id="restBtn" onclick="setMode('rest')">
+                        <span>🛏️</span> Rest
+                    </button>
+                    <button class="mode-btn work active" id="workBtn" onclick="setMode('work')">
+                        <span>💼</span> Work
+                    </button>
+                </div>
+                
+                <div class="status-text" id="statusText">
+                    <h3>You are currently working</h3>
+                    <p>Tap cells to mark work/rest time</p>
+                </div>
+                
+                <div class="quick-actions">
+                    <button class="quick-btn" onclick="clearDay()">Clear Day</button>
+                    <button class="quick-btn" onclick="fillRest()">Fill Rest</button>
+                    <button class="quick-btn" onclick="autoFill()">Auto Fill</button>
+                </div>
+                
+                <div class="time-calc" id="timeCalc">
+                    <div class="calc-row">
+                        <span class="calc-label">Begin short rest by:</span>
+                        <span class="calc-time" id="shortRestBy">--:--</span>
+                    </div>
+                    <div class="calc-row">
+                        <span class="calc-label">Max work reached; Begin rest by:</span>
+                        <span class="calc-time" id="maxWorkBy">--:--</span>
+                    </div>
+                    <div class="calc-row">
+                        <span class="calc-label">Begin 7 hour rest by:</span>
+                        <span class="calc-time" id="longRestBy">--:--</span>
+                    </div>
+                </div>
+                
+                <div class="breach-list" id="breachList"></div>
+            </div>
+        </main>
+
+        <!-- Bottom Nav -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" onclick="showPage('diary')">
+                <span class="nav-icon">📋</span>
+                <span>Diary</span>
+            </button>
+            <button class="nav-item" onclick="showPage('checker')">
+                <span class="nav-icon">🔍</span>
+                <span>Check</span>
+            </button>
+            <button class="nav-item" onclick="showPage('rules')">
+                <span class="nav-icon">📖</span>
+                <span>Rules</span>
+            </button>
+        </nav>
+        
+        <!-- Breach Detail Modal -->
+        <div class="breach-modal" id="breachModal">
+            <div class="breach-modal-content">
+                <div class="breach-modal-title" id="breachModalTitle">Breach Details</div>
+                <div class="breach-modal-text" id="breachModalText"></div>
+                <button class="breach-modal-ok" onclick="closeBreachModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentMode = 'work';
+        let gridData = new Array(96).fill('rest'); // 24 hours * 4 quarters
+        let currentDate = new Date();
+        let breaches = [];
+        
+        // Constants for Australian NHVR Standard Hours
+        const MAX_WORK_HOURS = 12;
+        const MAX_CONTINUOUS_WORK = 5.25; // 5 hours 15 minutes
+        const MIN_REST_BREAK = 0.25; // 15 minutes
+        const MIN_LONG_REST = 7; // 7 hours continuous rest
+        const SLOTS_PER_HOUR = 4;
+        const TOTAL_SLOTS = 24 * SLOTS_PER_HOUR;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGrid();
+            updateDate();
+            loadSampleData();
+            calculateCompliance();
+        });
+        
+        // Render Grid Cells (15-minute slots)
+        function renderGrid() {
+            const rows = [1, 2, 3, 4];
+            
+            rows.forEach((row, rowIndex) => {
+                const workContainer = document.getElementById(`work-row-${row}`);
+                const restContainer = document.getElementById(`rest-row-${row}`);
+                
+                workContainer.innerHTML = '';
+                restContainer.innerHTML = '';
+                
+                // 6 hours per row, 4 quarters per hour = 24 cells per row
+                for (let hour = 0; hour < 6; hour++) {
+                    for (let quarter = 0; quarter < 4; quarter++) {
+                        const slotIndex = (rowIndex * 24) + (hour * 4) + quarter;
+                        
+                        // Create cell for work row
+                        const workCell = createCell(slotIndex, 'work');
+                        workContainer.appendChild(workCell);
+                        
+                        // Create cell for rest row
+                        const restCell = createCell(slotIndex, 'rest');
+                        restContainer.appendChild(restCell);
+                    }
+                }
+            });
+            
+            updateGridDisplay();
+        }
+        
+        function createCell(index, type) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.index = index;
+            cell.dataset.type = type;
+            
+            // Add time tooltip
+            const hour = Math.floor(index / 4);
+            const minute = (index % 4) * 15;
+            const timeStr = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+            cell.title = `${type === 'work' ? 'Work' : 'Rest'} at ${timeStr}`;
+            
+            cell.onclick = () => toggleCell(index);
+            return cell;
+        }
+        
+        function updateGridDisplay() {
+            document.querySelectorAll('.cell').forEach(cell => {
+                const index = parseInt(cell.dataset.index);
+                const type = cell.dataset.type;
+                const value = gridData[index];
+                
+                cell.className = 'cell';
+                if (value === type) {
+                    cell.classList.add(type);
+                }
+                
+                // Check if this cell is part of a breach
+                if (isBreachSlot(index)) {
+                    cell.classList.add('breach');
+                }
+            });
+        }
+        
+        function isBreachSlot(index) {
+            return breaches.some(b => b.slots && b.slots.includes(index));
+        }
+        
+        function toggleCell(index) {
+            // Toggle between work and rest
+            gridData[index] = gridData[index] === 'work' ? 'rest' : 'work';
+            updateGridDisplay();
+            calculateCompliance();
+        }
+        
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('workBtn').classList.toggle('active', mode === 'work');
+            document.getElementById('restBtn').classList.toggle('active', mode === 'rest');
+            
+            const statusText = document.getElementById('statusText');
+            if (mode === 'work') {
+                statusText.innerHTML = '<h3>Work Mode Active</h3><p>Tap cells to mark work time</p>';
+            } else {
+                statusText.innerHTML = '<h3>Rest Mode Active</h3><p>Tap cells to mark rest time</p>';
+            }
+        }
+        
+        function calculateCompliance() {
+            breaches = [];
+            let workSlots = 0;
+            let restSlots = 0;
+            let currentWorkStreak = 0;
+            let maxWorkStreak = 0;
+            let workStreakStart = 0;
+            let lastRestSlot = -1;
+            
+            // Calculate totals and find continuous work periods
+            for (let i = 0; i < TOTAL_SLOTS; i++) {
+                if (gridData[i] === 'work') {
+                    workSlots++;
+                    if (currentWorkStreak === 0) workStreakStart = i;
+                    currentWorkStreak++;
+                } else {
+                    restSlots++;
+                    if (currentWorkStreak > maxWorkStreak) {
+                        maxWorkStreak = currentWorkStreak;
+                    }
+                    currentWorkStreak = 0;
+                    lastRestSlot = i;
+                }
+            }
+            
+            // Check final streak
+            if (currentWorkStreak > maxWorkStreak) {
+                maxWorkStreak = currentWorkStreak;
+            }
+            
+            const workHours = workSlots / SLOTS_PER_HOUR;
+            const restHours = restSlots / SLOTS_PER_HOUR;
+            
+            // Update totals display
+            document.getElementById('totalWork').textContent = workHours.toFixed(2);
+            document.getElementById('totalRest').textContent = restHours.toFixed(2);
+            
+            // Check 1: Maximum work hours (12 hours)
+            if (workHours > MAX_WORK_HOURS) {
+                const breachSlots = [];
+                // Find the slots that exceed the limit
+                let workCount = 0;
+                for (let i = 0; i < TOTAL_SLOTS; i++) {
+                    if (gridData[i] === 'work') {
+                        workCount++;
+                        if (workCount > MAX_WORK_HOURS * SLOTS_PER_HOUR) {
+                            breachSlots.push(i);
+                        }
+                    }
+                }
+                
+                breaches.push({
+                    type: 'max_work',
+                    title: 'Maximum Work Time Exceeded',
+                    message: `Worked ${workHours.toFixed(2)} hours. Maximum allowed: ${MAX_WORK_HOURS} hours`,
+                    slots: breachSlots
+                });
+            }
+            
+            // Check 2: Continuous work without break (5.25 hours)
+            let currentStreak = 0;
+            let streakStart = 0;
+            for (let i = 0; i < TOTAL_SLOTS; i++) {
+                if (gridData[i] === 'work') {
+                    if (currentStreak === 0) streakStart = i;
+                    currentStreak++;
+                    
+                    if (currentStreak > MAX_CONTINUOUS_WORK * SLOTS_PER_HOUR) {
+                        const breachSlots = [];
+                        for (let j = streakStart; j <= i; j++) breachSlots.push(j);
+                        
+                        const existingBreach = breaches.find(b => b.type === 'continuous_work');
+                        if (!existingBreach) {
+                            breaches.push({
+                                type: 'continuous_work',
+                                title: 'Continuous Work Breach',
+                                message: `Worked ${(currentStreak / SLOTS_PER_HOUR).toFixed(2)} hours without break. Max allowed: ${MAX_CONTINUOUS_WORK} hours`,
+                                slots: breachSlots,
+                                startSlot: streakStart,
+                                endSlot: i
+                            });
+                        }
+                    }
+                } else {
+                    currentStreak = 0;
+                }
+            }
+            
+            // Check 3: Minimum rest between work periods
+            // Find all work periods and check rest between them
+            let inWorkPeriod = false;
+            let workPeriods = [];
+            let periodStart = 0;
+            
+            for (let i = 0; i < TOTAL_SLOTS; i++) {
+                if (gridData[i] === 'work' && !inWorkPeriod) {
+                    inWorkPeriod = true;
+                    periodStart = i;
+                } else if (gridData[i] === 'rest' && inWorkPeriod) {
+                    inWorkPeriod = false;
+                    workPeriods.push({ start: periodStart, end: i - 1 });
+                }
+            }
+            if (inWorkPeriod) workPeriods.push({ start: periodStart, end: TOTAL_SLOTS - 1 });
+            
+            // Check rest between periods
+            for (let i = 0; i < workPeriods.length - 1; i++) {
+                const restStart = workPeriods[i].end + 1;
+                const restEnd = workPeriods[i + 1].start - 1;
+                const restDuration = (restEnd - restStart + 1) / SLOTS_PER_HOUR;
+                
+                if (restDuration < MIN_REST_BREAK && restDuration > 0) {
+                    const breachSlots = [];
+                    for (let j = restStart; j <= restEnd; j++) breachSlots.push(j);
+                    
+                    breaches.push({
+                        type: 'min_rest',
+                        title: 'Insufficient Rest Break',
+                        message: `Only ${(restDuration * 60).toFixed(0)} minutes rest between work periods. Minimum: 15 minutes`,
+                        slots: breachSlots
+                    });
+                }
+            }
+            
+            // Calculate predictive times
+            calculatePredictiveTimes(workHours, workPeriods);
+            
+            // Display breaches
+            displayBreaches();
+            updateGridDisplay();
+        }
+        
+        function calculatePredictiveTimes(currentWorkHours, workPeriods) {
+            const now = new Date();
+            const currentSlot = Math.floor((now.getHours() * 60 + now.getMinutes()) / 15);
+            
+            // Find current or last work period
+            let currentPeriod = workPeriods.find(p => p.start <= currentSlot && p.end >= currentSlot);
+            let lastWorkEnd = workPeriods.length > 0 ? workPeriods[workPeriods.length - 1].end : -1;
+            
+            // Short rest by (15 min break after 5h)
+            let shortRestSlot = -1;
+            if (currentPeriod) {
+                shortRestSlot = currentPeriod.start + Math.floor(5 * SLOTS_PER_HOUR);
+                if (shortRestSlot < currentSlot) shortRestSlot = -1;
+            }
+            
+            // Max work by (12h limit)
+            let maxWorkSlot = -1;
+            if (workPeriods.length > 0) {
+                const totalWorkSlots = currentWorkHours * SLOTS_PER_HOUR;
+                const remainingSlots = (MAX_WORK_HOURS * SLOTS_PER_HOUR) - totalWorkSlots;
+                if (remainingSlots > 0 && currentPeriod) {
+                    maxWorkSlot = currentSlot + remainingSlots;
+                }
+            }
+            
+            // Long rest by (7h continuous required after 12h work or at end of day)
+            let longRestSlot = -1;
+            if (currentWorkHours >= MAX_WORK_HOURS - 1) {
+                longRestSlot = currentSlot + Math.floor(1 * SLOTS_PER_HOUR); // Must rest soon
+            }
+            
+            // Update display
+            document.getElementById('shortRestBy').textContent = shortRestSlot > 0 ? slotToTime(shortRestSlot) : '--:--';
+            document.getElementById('maxWorkBy').textContent = maxWorkSlot > 0 ? slotToTime(maxWorkSlot) : '--:--';
+            document.getElementById('longRestBy').textContent = longRestSlot > 0 ? slotToTime(longRestSlot) : '--:--';
+        }
+        
+        function slotToTime(slot) {
+            const hour = Math.floor(slot / 4) % 24;
+            const minute = (slot % 4) * 15;
+            return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        }
+        
+        function displayBreaches() {
+            const container = document.getElementById('breachList');
+            
+            if (breaches.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-secondary);">✓ No breaches detected</div>';
+                return;
+            }
+            
+            container.innerHTML = breaches.map((breach, index) => `
+                <div class="breach-item" onclick="showBreachDetail(${index})">
+                    <div class="breach-title">
+                        <span>⚠️</span>
+                        <span>${breach.title}</span>
+                    </div>
+                    <div class="breach-desc">${breach.message}</div>
+                </div>
+            `).join('');
+        }
+        
+        function showBreachDetail(index) {
+            const breach = breaches[index];
+            document.getElementById('breachModalTitle').textContent = breach.title;
+            document.getElementById('breachModalText').textContent = breach.message + 
+                '\n\nTime period: ' + slotToTime(breach.slots[0]) + ' to ' + slotToTime(breach.slots[breach.slots.length - 1]) +
+                '\nDuration: ' + ((breach.slots.length / 4).toFixed(2)) + ' hours';
+            document.getElementById('breachModal').classList.add('show');
+        }
+        
+        function closeBreachModal() {
+            document.getElementById('breachModal').classList.remove('show');
+        }
+        
+        // Quick Actions
+        function clearDay() {
+            if (confirm('Clear all entries for this day?')) {
+                gridData.fill('rest');
+                updateGridDisplay();
+                calculateCompliance();
+            }
+        }
+        
+        function fillRest() {
+            gridData.fill('rest');
+            updateGridDisplay();
+            calculateCompliance();
+        }
+        
+        function autoFill() {
+            // Sample realistic truck driver schedule
+            gridData.fill('rest');
+            
+            // Early morning drive 6am-10am
+            for (let i = 24; i < 40; i++) gridData[i] = 'work';
+            
+            // Rest break 10am-10:30am
+            for (let i = 40; i < 42; i++) gridData[i] = 'rest';
+            
+            // Drive 10:30am-2pm
+            for (let i = 42; i < 56; i++) gridData[i] = 'work';
+            
+            // Lunch 2pm-3pm
+            for (let i = 56; i < 60; i++) gridData[i] = 'rest';
+            
+            // Drive 3pm-6pm
+            for (let i = 60; i < 72; i++) gridData[i] = 'work';
+            
+            updateGridDisplay();
+            calculateCompliance();
+        }
+        
+        // Navigation
+        function toggleDrawer() {
+            document.getElementById('drawer').classList.toggle('open');
+            document.getElementById('drawerOverlay').classList.toggle('show');
+        }
+        
+        function showPage(page) {
+            // Page switching logic would go here
+            toggleDrawer();
+        }
+        
+        function changeDate(direction) {
+            currentDate.setDate(currentDate.getDate() + direction);
+            updateDate();
+            // In real app, would load saved data for this date
+        }
+        
+        function updateDate() {
+            const options = { weekday: 'short', day: 'numeric', month: 'short' };
+            document.getElementById('currentDate').textContent = currentDate.toLocaleDateString('en-AU', options);
+        }
+        
+        function loadSampleData() {
+            // Load with some sample data to show functionality
+            autoFill();
+        }
+        
+        // Save data before unload
+        window.addEventListener('beforeunload', () => {
+            localStorage.setItem('workDiary_' + currentDate.toISOString().split('T')[0], JSON.stringify(gridData));
+        });
+    </script>
+</body>
+</html>
